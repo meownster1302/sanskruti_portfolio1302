@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "build:preview": "vite build --mode preview --base ./ --outDir preview-dist"
+    "build:preview": "vite build --mode preview --base ./ --outDir preview-dist",
+    "build:pages": "vite build --base /sanskruti_portfolio1302/ && cp dist/index.html dist/404.html"
   },
   "dependencies": {
     "framer-motion": "^15.0.2",

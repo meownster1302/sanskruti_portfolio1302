@@ -5,12 +5,14 @@ import App from './App.jsx'
 import './index.css'
 
 // `vite build --mode preview` targets a sandboxed preview frame that can't use
-// real URL paths, so it routes in memory. Production/Netlify uses real URLs.
+// real URL paths, so it routes in memory. Production (Netlify, GitHub Pages) uses
+// real URLs, under the build's base path (/ on Netlify, /<repo>/ on GitHub Pages).
 const Router = import.meta.env.MODE === 'preview' ? MemoryRouter : BrowserRouter
+const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <Router>
+    <Router basename={basename}>
       <App />
     </Router>
   </StrictMode>,
