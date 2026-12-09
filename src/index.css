@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — from Figma "Portfolio website" (PreloaderOverlay 276:8, HomePage 276:20).
+ */
+@theme {
+  --color-paper: #fdfff8;        /* background color */
+  --color-terracotta: #9e432a;   /* highlight color */
+  --color-muted: #9f9e9e;        /* small signifiers / alternate-text */
+  --color-ink: #171717;          /* black for site */
+  --color-line: #d1cfcf;         /* lines */
+  --color-hover-black: #111111;  /* red CTA hover */
+
+  --font-sans: "Questrial", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Cal Sans", "Questrial", ui-sans-serif, system-ui, sans-serif;
+  --font-rounded: "M PLUS Rounded 1c", ui-rounded, ui-sans-serif, sans-serif;
+
+  /* Desktop layout (Figma 1440 canvas) from here up; single-column flow below. */
+  --breakpoint-d: 900px;
+
+  --ease-lift: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/*
+ * Design units. On desktop, 1u = 1 Figma px at 1440 wide and scales with the
+ * window (down to 900px, and up past 1440 so the art spans edge to edge), so the content stays locked to the tree slices.
+ * `.u-scope` must sit inside the `.u-canvas` container (container query units
+ * ignore the scrollbar, unlike vw).
+ */
+.u-canvas { container-type: inline-size; }
+.u-scope { --u: 1px; }
+@media (min-width: 900px) {
+  .u-scope { --u: calc(100cqw / 1440); }
+}
+
+@utility ux-* { left: calc(--value(number) * var(--u)); }
+@utility uy-* { top: calc(--value(number) * var(--u)); }
+@utility uw-* { width: calc(--value(number) * var(--u)); }
+@utility uh-* { height: calc(--value(number) * var(--u)); }
+@utility usz-* { width: calc(--value(number) * var(--u)); height: calc(--value(number) * var(--u)); }
+@utility ufs-* { font-size: calc(--value(number) * var(--u)); }
+@utility umt-* { margin-top: calc(--value(number) * var(--u)); }
+@utility ugap-* { gap: calc(--value(number) * var(--u)); }
+@utility upl-* { padding-left: calc(--value(number) * var(--u)); }
+@utility upt-* { padding-top: calc(--value(number) * var(--u)); }
+@utility upb-* { padding-bottom: calc(--value(number) * var(--u)); }
+@utility upx-* { padding-inline: calc(--value(number) * var(--u)); }
+@utility urounded-* { border-radius: calc(--value(number) * var(--u)); }
+
+/*
+ * Preloader geometry. Desktop values are the Figma px values exactly
+ * (reached at ≥ ~680px wide and ≥ 870px tall); below that everything scales
+ * so 375–390px phones and short landscape screens never overflow.
+ */
+:root {
+  /* logomark group: 55px wordmark + 380px square = 435×380 (logomark.png is 2× this) */
+  --loader-logo-w: min(435px, 64vw, 50dvh);
+  /* Figma centres the stack on the square, so the group sits 28.5/435 left of centre */
+  --loader-logo-shift: -6.552%;
+  --loader-logo-to-subtitle: min(17px, 4.5vw);              /* 587 → 604 */
+  --loader-subtitle-size: clamp(16px, 4.4vw, 22px);         /* Questrial 22 */
+  --loader-subtitle-to-fish: min(44px, 9vw, 5dvh);          /* 632 → 676 */
+  --loader-fish-slot-w: min(71px, calc((100vw - 40px) / 10)); /* 10 × 71 = 710, no gap */
+  --loader-fish-slot-h: calc(var(--loader-fish-slot-w) * 75 / 71);
+  --loader-fish-h: calc(var(--loader-fish-slot-w) * 58 / 71); /* visible fish ≈ 43×56 in slot */
+  /* stack top is at y=207 of 900 — 29px below true centre */
+  --loader-offset-y: min(58px, 6.4dvh);
+}
+
+html,
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+/* Raster artwork: keep the hand-drawn chalk texture, no smoothing hacks or tracing. */
+.artwork {
+  display: block;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ---------- Micro-interactions ---------- */
+
+/* Tactile lift: buttons and project cards. */
+.lift {
+  cursor: pointer;
+  transition:
+    transform 220ms var(--ease-lift),
+    box-shadow 220ms var(--ease-lift),
+    background-color 220ms var(--ease-lift),
+    color 220ms var(--ease-lift);
+}
+.lift:hover,
+.lift:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(45, 25, 18, 0.12);
+}
+
+/*
+ * Hand-drawn border: the Figma strokes are textured brushes, so the border is
+ * drawn on a pseudo-element and roughened with the #rough-edge SVG filter
+ * (defined once in <RoughFilters />). Fills stay crisp.
+ */
+.rough { position: relative; isolation: isolate; }
+.rough::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--rough-w, 2px) solid var(--rough-color, var(--color-terracotta));
+  border-radius: inherit;
+  filter: url(#rough-edge);
+  pointer-events: none;
+  transition: border-color 220ms var(--ease-lift);
+}
+
+/* Visible keyboard focus everywhere */
+:where(a, button):focus-visible {
+  outline: 2px solid var(--color-terracotta);
+  outline-offset: 4px;
+}
+
+/* ---------- Tree backdrop ---------- */
+.tree-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tree-canvas { display: flex; flex-direction: column; height: 100%; will-change: transform; }
+.tree-slice {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 0;
+  object-fit: cover;
+  object-position: 85% 50%;
+  user-select: none;
+  pointer-events: none;
+}
+@media (max-width: 899.98px) {
+  /* Phones/tablets: canopy at the top and roots at the bottom; the middle stays clear for reading. */
+  .tree-slice { flex: none; height: auto; object-fit: contain; }
+  .tree-slice:not(:first-child):not(:last-child) { display: none; }
+  .tree-slice:first-child { mask-image: linear-gradient(to bottom, #000 65%, transparent); }
+  .tree-slice:last-child { margin-top: auto; mask-image: linear-gradient(to top, #000 70%, transparent); }
+}
+@media (min-width: 900px) {
+  /* Figma canvas: 7 slices × 900 = 6300, starting at the very top (under the navbar). */
+  .tree-backdrop { top: calc(-98 * var(--u)); bottom: auto; height: calc(6300 * var(--u)); }
+  .tree-slice { flex: none; height: calc(900 * var(--u)); object-fit: fill; }
+}
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lift, .rough::before { transition: none; }
+  .lift:hover, .lift:focus-visible { transform: none; }
+}
+
+html { scroll-padding-top: var(--nav-h, 0px); }
